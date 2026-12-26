@@ -1,0 +1,5 @@
+{
+  "framework": "nextjs",
+  "installCommand": "npm exec --yes --ignore-scripts --package=pnpm@10.34.0 -- pnpm install --frozen-lockfile --ignore-scripts",
+  "buildCommand": "bash scripts/vercel-build.sh"
+}

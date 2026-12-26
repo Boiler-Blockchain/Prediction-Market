@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BoilerMarket · Crypto predictions</title><link href="/style.css" rel="stylesheet"><script defer src="/ui.js"></script></head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs>
+  <symbol id="coin-BTC" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="49" fill="#f7931a"/>
+    <g fill="#fff" transform="rotate(14 50 50)">
+      <path d="M41 18h6v11h-6zm11 0h6v11h-6zM41 71h6v11h-6zm11 0h6v11h-6z"/>
+      <path fill-rule="evenodd" d="M28 27h25c12 0 18 4 18 12 0 5-3 8-7 10 7 1 11 5 11 11 0 10-8 14-22 14H27l1-7h5q3 0 3-4V37q0-4-4-4h-4zm19 7v12h4q9 0 9-6t-10-6zm0 18v15h5q11 0 11-8 0-7-12-7z"/>
+    </g>
+  </symbol>
+  <symbol id="coin-ETH" viewBox="0 0 100 100">
+    <path fill="#d4ddff" d="M50 1 20 51 50 37Z"/>
+    <path fill="#829afa" d="M50 1 80 51 50 37Z"/>
+    <path fill="#94afff" d="M20 51 50 37 50 69Z"/>
+    <path fill="#485fbc" d="M80 51 50 37 50 69Z"/>
+    <path fill="#c0cdff" d="M20 57 50 75 50 99Z"/>
+    <path fill="#7088eb" d="M80 57 50 75 50 99Z"/>
+  </symbol>
+  <symbol id="coin-SOL" viewBox="0 0 100 100">
+    <path fill="#14f195" d="M19 12Q20 11 22 11H97Q100 11 98 14L81 31Q80 32 78 32H3Q0 32 2 29Z"/>
+    <path fill="#46b4eb" d="M2 43Q0 40 3 40H78Q80 40 81 41L98 58Q100 61 97 61H22Q20 61 19 60Z"/>
+    <path fill="#9945ff" d="M19 70Q20 69 22 69H97Q100 69 98 72L81 89Q80 90 78 90H3Q0 90 2 87Z"/>
+  </symbol>
+</defs>
+</svg>
+<header><div class="wrap top"><button id="brand">BoilerMarket</button>
+<nav><button id="markets" class="active">Markets</button><button id="portfolio">Portfolio</button><button id="reputation">Reputation</button></nav>
+<div class="searchbox"><input type="search" placeholder="Search markets" aria-label="Search markets" id="search"></div>
+<div class="right"><small>Play cash</small><b id="balance">-</b></div>
+<div class="accountActions"><button id="create"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></svg>Create market</button>
+<button id="bell" hidden aria-label="Notifications" title="Notifications"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 10a7 7 0 0114 0q0 5 2 7H3q2-2 2-7M10 21h4"/></svg><b id="unread" hidden></b></button>
+<button id="identity" hidden aria-label="Edit trader profile" title="Edit trader profile"></button></div></div>
+<div id="categories" class="wrap"></div></header>
+
+<main class="wrap">
+<div id="connection" role="status">Connecting to BoilerMarket…</div>
+<section id="quotes" aria-label="Coinbase USD prices"><strong>Coinbase USD</strong>
+<span id="quoteBTC"></span><span id="quoteETH"></span><span id="quoteSOL"></span>
+<small id="settlement"></small></section>
+<div id="receipt"  role="status" hidden></div>
+<div id="home"><div><h1 id="heading">Crypto markets</h1><div class="ranges" id="filters" hidden></div><div id="list" aria-busy="true"><div class="cards loadingCards" aria-hidden="true"><i></i><i></i><i></i></div></div></div><aside id="rail"></aside></div>
+<button id="back" hidden>‹ All markets</button>
+<div id="desk" hidden>
+<section><article id="detail">Connecting to the exchange…</article><article id="book"></article>
+<article id="discussion" hidden><h3>Market discussion</h3>
+<form id="commentForm"><textarea id="commentText" maxlength="400" required rows="2" aria-label="Market comment" placeholder="Share your take on this contract"></textarea>
+<div class="line"><small>Visible to signed-in traders. Keep personal details private.</small><button id="postComment">Post</button></div></form>
+<small id="commentStatus" role="status"></small><div id="comments"></div></article></section>
+<div><article id="ticket">
+<div class="switch"><button id="buy">Buy</button><button id="sell">Sell</button></div>
+<div class="pair"><button id="yes">Yes</button><button id="no">No</button></div>
+<form id="trade">
+<label>Limit price <span>¢</span><input id="price" type="number" min="1" max="99" required></label>
+<label>Shares<input id="qty" type="number" min="1" max="1000" value="10" required></label>
+<div class="quick"><button type="button" data-add="5">+5</button><button type="button" data-add="10">+10</button><button type="button" data-add="50">+50</button><button type="button" id="max">Max</button></div>
+<select id="tif" aria-label="Time in force"><option value="gtc">Good till cancelled</option><option value="ioc">Immediate or cancel</option></select>
+<div id="estimate"></div><button class="primary" id="submit">Place order</button>
+</form></article><article id="holdings"></article>
+<article id="priceAlert" hidden><h3>YES price alert</h3><small id="ruleStatus"></small>
+<form id="alertForm"><div class="pair"><select id="direction" aria-label="Alert direction"><option value="up">At or above</option><option value="down">At or below</option></select>
+<input id="threshold" type="number" min="1" max="99" required aria-label="YES price in cents" placeholder="1-99&cent;"></div>
+<div class="pair"><button id="saveAlert">Set alert</button><button id="clearAlert" type="button" hidden>Remove</button></div></form>
+<small id="alertFeedback" role="status"></small></article></div>
+</div><div id="account" hidden></div>
+<footer>Local simulation · Starting cash $1,000 per browser profile · Contracts settle on the Coinbase USD close.</footer>
+</main><dialog id="dialog"><form id="modal"><h2 id="dialogTitle"></h2><div id="fields"></div><div class="pair"><button type="button" id="dismiss">Cancel</button><button class="primary" id="confirm">Create</button></div></form></dialog>
+<dialog id="inbox" aria-label="Notifications"><div class="line"><h2>Notifications</h2><button id="closeInbox" aria-label="Close notifications">×</button></div>
+<button class="link" id="markSeen">Mark all as read</button><div id="alertRows"></div><small id="alertStatus" role="status"></small></dialog>
+<dialog id="editor" aria-labelledby="profileTitle">
+<form id="profileForm">
+<h2 id="profileTitle">Trader profile</h2>
+<small id="welcomeProfile" hidden>Choose a username and a campus avatar. You can change them later from your profile.</small>
+<div class="profileHero" id="preview"></div>
+<fieldset><legend>Choose a Purdue landmark</legend><div id="avatars"></div></fieldset>
+<label for="handle">Username</label>
+<input id="handle" required autocomplete="off" spellcheck="false" minlength="3" maxlength="20" placeholder="Your username" aria-describedby="handleHint">
+<small id="handleHint">3–20 letters, numbers or underscores. Start with a letter.</small>
+<label for="bio">Bio · Optional</label>
+<textarea id="bio" rows="2" maxlength="120" placeholder="What do you follow?"></textarea>
+<small>Other traders can see your avatar, username and bio on the leaderboard. Your wallet address stays private.</small>
+<div role="alert" id="profileError"></div>
+<div class="pair"><button type="button" id="discardProfile">Cancel</button><button class="primary" id="saveProfile">Save profile</button></div>
+<a id="manageAccount" href="/?manage=1">Manage account or sign out</a>
+</form></dialog>
+<dialog id="profileCard" aria-label="Trader profile"><div id="profileContent"></div><button class="primary" id="closeProfile">Close</button></dialog>
+<dialog id="orderReview" aria-labelledby="reviewTitle">
+<form id="reviewForm">
+<small>PLAY MONEY</small><h2 id="reviewTitle"></h2>
+<p id="reviewMarket"></p><div id="reviewDetails"></div>
+<p id="reviewStatus" role="status"></p>
+<div class="pair"><button id="editTicket" type="button">Back</button><button id="sendOrder" class="primary">Place order</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div></body></html>

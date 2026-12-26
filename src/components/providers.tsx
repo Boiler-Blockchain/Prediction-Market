@@ -2,9 +2,9 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createAppKit } from '@reown/appkit/react'
-import { cookieToInitialState, WagmiProvider, type Config } from 'wagmi'
+import { cookieToInitialState, WagmiProvider } from 'wagmi'
 import type { ReactNode } from 'react'
-import { networks, projectId, wagmiAdapter } from '@/lib/wallet/config'
+import { networks, projectId, wagmiAdapter, walletConfig } from '@/lib/wallet/config'
 
 const queryClient = new QueryClient()
 
@@ -25,12 +25,10 @@ if (projectId && wagmiAdapter) {
 }
 
 export function Providers({ children, cookies }: { children: ReactNode; cookies: string | null }) {
-  if (!projectId || !wagmiAdapter) return children
-
-  const initialState = cookieToInitialState(wagmiAdapter.wagmiConfig as Config, cookies)
+  const initialState = cookieToInitialState(walletConfig, cookies)
 
   return (
-    <WagmiProvider config={wagmiAdapter.wagmiConfig as Config} initialState={initialState}>
+    <WagmiProvider config={walletConfig} initialState={initialState}>
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     </WagmiProvider>
   )

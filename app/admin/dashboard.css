@@ -1,0 +1,31 @@
+.adminDesk{max-width:1100px;margin:auto;padding:32px 40px 90px;color:#edf1f2;font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+.adminDesk header,.adminRow,.adminStats{display:flex;align-items:center;gap:14px}
+.adminDesk header{margin-bottom:45px;color:#9ba6af}
+.adminDesk summary,.adminDesk .statusOpen{color:#24d29f}
+.adminDesk header .home{background:none;border:0;padding:0;color:#24d29f;font-weight:700;font-size:20px}
+.adminDesk header button,.adminRow>:nth-child(2){margin-left:auto}
+.adminDesk h1{color:inherit;font-size:38px;letter-spacing:-1.4px}
+.adminDesk h2{margin:0;font-size:20px}
+.adminDesk p,.adminDesk small,.adminStats,.adminDesk th{color:#a7b2ba}
+.adminDesk p{margin:6px 0;overflow-wrap:anywhere}
+.adminStats{margin:34px 0;justify-content:space-between}
+.adminStats strong{display:block;font-size:31px;color:white;letter-spacing:-1px}
+.adminDesk section{border-top:1px solid #292e32;padding:26px 0}
+.adminRow{padding:12px 0}
+.adminRow>div{min-width:0}
+.adminDesk summary{cursor:pointer;margin-top:18px}
+.adminDesk table{margin-top:14px;width:100%;border-collapse:collapse}
+.adminDesk td,.adminDesk th{padding:12px 8px;text-align:right;border-bottom:1px solid #1c2025}
+.adminDesk tr>:first-child{text-align:left;padding-left:0}
+.adminDesk th{font-size:12px;text-transform:uppercase}
+.adminDesk .statusDelayed{color:#ff8991}
+.adminDesk .statusPending{color:#ffd076}
+.adminDesk button,.adminDesk input,.adminDesk textarea{font:inherit;color:inherit;border:1px solid #32373d;background:#15191d;border-radius:10px;padding:10px 16px}
+.adminDesk button{cursor:pointer;border-radius:30px;font-size:14px;font-weight:bold;white-space:nowrap}
+.adminDesk button:hover{border-color:#24d29f}
+.adminDesk button:disabled{opacity:.48;cursor:default}
+.adminDesk dialog{width:430px;background:#11161a;color:inherit;border:1px solid #32373d;border-radius:18px;padding:24px}
+.adminDesk dialog::backdrop{background:#000b}
+.adminDesk label{display:block;margin-top:22px}
+.adminDesk textarea{display:block;width:100%;margin:10px 0;min-height:90px}
+.adminDesk .approve{background:#24d29f;color:#081710}

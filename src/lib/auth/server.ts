@@ -1,4 +1,6 @@
 import 'server-only'
+import { supabaseRequest } from '../storage'
+export { supabaseRequest }
 
 import { createHash, randomBytes } from 'node:crypto'
 import { cookies } from 'next/headers'
@@ -14,7 +16,7 @@ const SESSION_COOKIE = process.env.NODE_ENV === 'production' ? '__Host-bm_sessio
 const MAX_SIGNATURE_LENGTH = 20_002
 
 type UserRow = { id: number }
-type SessionRow = { wallet_address: string; expires_at: string }
+type SessionRow = { user_id: number; wallet_address: string; expires_at: string }
 type AuthPublicClient = ReturnType<typeof createPublicClient>
 
 let cachedVerificationClient: AuthPublicClient | undefined
@@ -27,13 +29,6 @@ function appOrigin() {
     throw new Error('NEXT_PUBLIC_APP_URL must use HTTPS in production.')
   }
   return url
-}
-
-function supabaseConfig() {
-  const url = process.env.SUPABASE_URL
-  const secretKey = process.env.SUPABASE_SECRET_KEY
-  if (!url || !secretKey) throw new Error('SUPABASE_URL and SUPABASE_SECRET_KEY are required for wallet authentication.')
-  return { url: url.replace(/\/+$/, ''), secretKey }
 }
 
 function getVerificationClient() {
@@ -54,25 +49,6 @@ function getVerificationClient() {
   return cachedVerificationClient
 }
 
-async function supabaseRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const { url, secretKey } = supabaseConfig()
-  const headers = new Headers(init.headers)
-  headers.set('apikey', secretKey)
-  // Legacy service-role keys are JWTs and also need Authorization. New sb_secret
-  // keys are API keys, not JWTs, and should be sent only in the apikey header.
-  if (secretKey.startsWith('eyJ')) headers.set('Authorization', `Bearer ${secretKey}`)
-  if (init.body) headers.set('Content-Type', 'application/json')
-
-  const response = await fetch(`${url}/rest/v1/${path}`, {
-    ...init,
-    headers,
-    cache: 'no-store',
-  })
-  if (!response.ok) throw new Error(`Supabase auth storage returned ${response.status}.`)
-  const responseBody = await response.text()
-  return responseBody ? (JSON.parse(responseBody) as T) : (undefined as T)
-}
-
 function hash(value: string) {
   return createHash('sha256').update(value).digest('hex')
 }
@@ -82,7 +58,7 @@ export function hasTrustedOrigin(request: Request) {
   return origin === appOrigin().origin
 }
 
-export async function createChallenge(addressInput: string, chainId: number) {
+export async function createChallenge(addressInput: string, chainId: number, statement = SIGN_IN_STATEMENT) {
   if (chainId !== SUPPORTED_CHAIN_ID) throw new Error('Unsupported network. Switch to Sepolia and try again.')
   const address = getAddress(addressInput)
   const origin = appOrigin()
@@ -91,7 +67,7 @@ export async function createChallenge(addressInput: string, chainId: number) {
   const message = createSiweMessage({
     domain: origin.host,
     address,
-    statement: SIGN_IN_STATEMENT,
+    statement,
     uri: origin.origin,
     version: '1',
     chainId,
@@ -104,7 +80,7 @@ export async function createChallenge(addressInput: string, chainId: number) {
     method: 'POST',
     headers: { Prefer: 'return=minimal' },
     body: JSON.stringify({
-      nonce_hash: hash(nonce),
+      nonce_hash: hash(statement + ':' + nonce),
       wallet_address: address.toLowerCase(),
       chain_id: chainId,
       expires_at: expiresAt.toISOString(),
@@ -113,10 +89,10 @@ export async function createChallenge(addressInput: string, chainId: number) {
   return { message, expiresInSeconds: CHALLENGE_TTL_MS / 1000 }
 }
 
-async function consumeChallenge(nonce: string, address: Address, chainId: number) {
+async function consumeChallenge(nonce: string, address: Address, chainId: number, statement: string) {
   const now = new Date().toISOString()
   const query = new URLSearchParams({
-    nonce_hash: `eq.${hash(nonce)}`,
+    nonce_hash: `eq.${hash(statement + ':' + nonce)}`,
     wallet_address: `eq.${address.toLowerCase()}`,
     chain_id: `eq.${chainId}`,
     consumed_at: 'is.null',
@@ -131,11 +107,11 @@ async function consumeChallenge(nonce: string, address: Address, chainId: number
   return consumed.length === 1
 }
 
-export async function verifySiweLogin(message: string, signature: string) {
+export async function verifySiweLogin(message: string, signature: string, statement = SIGN_IN_STATEMENT) {
   const origin = appOrigin()
   const fields = parseSiweMessage(message)
   if (!fields.address || !fields.nonce || !fields.chainId) throw new Error('Malformed sign-in message.')
-  if (fields.chainId !== SUPPORTED_CHAIN_ID || fields.uri !== origin.origin || fields.statement !== SIGN_IN_STATEMENT) {
+  if (fields.chainId !== SUPPORTED_CHAIN_ID || fields.uri !== origin.origin || fields.statement !== statement) {
     throw new Error('The sign-in message does not match BoilerMarket or the supported network.')
   }
   const address = getAddress(fields.address)
@@ -167,10 +143,19 @@ export async function verifySiweLogin(message: string, signature: string) {
     throw new Error('Could not verify the wallet signature on Sepolia. Please try again.')
   }
   if (!validSignature) throw new Error('The wallet signature could not be verified.')
-  if (!(await consumeChallenge(fields.nonce, address, fields.chainId))) {
+  if (!(await consumeChallenge(fields.nonce, address, fields.chainId, statement))) {
     throw new Error('This sign-in request expired or was already used. Please try again.')
   }
   return address
+}
+
+export async function linkVerifiedWallet(keep: string, extra: string) {
+  const id = (await cookies()).get(SESSION_COOKIE)?.value
+  if (!id) return 'expired'
+  return supabaseRequest<string>('rpc/bm_link_wallet', {
+    method: 'POST',
+    body: JSON.stringify({keep_address:keep, extra_address:extra, session_hash:hash(id)})
+  })
 }
 
 async function getOrCreateUser(address: Address) {
@@ -221,12 +206,20 @@ export async function getSession() {
     id_hash: `eq.${hash(id)}`,
     revoked_at: 'is.null',
     expires_at: `gt.${now}`,
-    select: 'wallet_address,expires_at',
+    select: 'user_id,wallet_address,expires_at',
     limit: '1',
   })
   const rows = await supabaseRequest<SessionRow[]>(`wallet_auth_sessions?${query}`)
   const session = rows[0]
-  return session ? { address: session.wallet_address, expiresAt: new Date(session.expires_at).getTime() } : null
+  return session ? { userId: session.user_id, address: session.wallet_address, expiresAt: new Date(session.expires_at).getTime() } : null
+}
+
+export async function adminDecision(args:Record<string,unknown>) {
+  const id = (await cookies()).get(SESSION_COOKIE)?.value
+  if (!id) return 'forbidden'
+  return supabaseRequest<string>('rpc/bm_admin_decide', {
+    method: 'POST', body: JSON.stringify({...args, session_hash:hash(id)})
+  })
 }
 
 export async function revokeCurrentSession() {

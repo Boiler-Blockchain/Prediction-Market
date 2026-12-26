@@ -1,0 +1,59 @@
+name: BoilerMarket release checks
+on:
+  push:
+    branches: [main, boilermarket-crypto-exchange]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and verify the hosted runtime
+        run: |
+          docker build --build-arg NEXT_PUBLIC_APP_URL=https://beta.invalid --build-arg NEXT_PUBLIC_PRIVY_APP_ID=cmy3odab500950gl4jtbdmky9 -t boilermarket .
+          docker run --rm -e NEXT_PUBLIC_APP_URL=https://beta.invalid boilermarket node app/production-check.mjs
+          docker run --rm boilermarket node --test app/scores.test.mjs
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.21.0'
+      - name: Check locked runtime dependencies against npm advisories
+        run: npm exec --yes --ignore-scripts --package=pnpm@11.0.0 -- pnpm audit --prod
+      - name: Verify frozen wallet dependencies
+        run: |
+          npm exec --yes --ignore-scripts --package=pnpm@10.34.0 -- pnpm install --ignore-scripts --frozen-lockfile
+          node app/wallet-compat.mjs
+      - name: Test matching engine and build trading binary
+        run: |
+          cargo test --locked --manifest-path engine/Cargo.toml --all-targets
+          cargo build --locked --manifest-path engine/Cargo.toml --bin market
+      - name: Test reputation scoring
+        working-directory: reputation
+        run: python3 -m unittest discover -s tests
+      - name: Check app, wallet flows and simulated exchange load
+        run: |
+          npm run lint
+          npm test
+          npm run test:load
+      - name: Build and smoke-test the production server without credentials
+        env:
+          NEXT_PUBLIC_APP_URL: https://beta.invalid
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          npm run build
+          npm run test:production

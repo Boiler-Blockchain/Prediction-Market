@@ -1,0 +1,4 @@
+local.sqlite*
+server.log
+
+crypto.sqlite*

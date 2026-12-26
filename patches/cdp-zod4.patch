@@ -1,0 +1,16 @@
+diff --git a/_esm/policies/evmSchema.js b/_esm/policies/evmSchema.js
+--- a/_esm/policies/evmSchema.js
++++ b/_esm/policies/evmSchema.js
+@@ -209,3 +209,3 @@
+          */
+-        types: z.record(z.array(z.object({
++        types: z.record(z.string(), z.array(z.object({
+             name: z.string(),
+diff --git a/_cjs/policies/evmSchema.js b/_cjs/policies/evmSchema.js
+--- a/_cjs/policies/evmSchema.js
++++ b/_cjs/policies/evmSchema.js
+@@ -213,3 +213,3 @@
+          */
+-        types: zod_2.z.record(zod_2.z.array(zod_2.z.object({
++        types: zod_2.z.record(zod_2.z.string(), zod_2.z.array(zod_2.z.object({
+             name: zod_2.z.string(),

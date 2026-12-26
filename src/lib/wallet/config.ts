@@ -1,4 +1,5 @@
-import { cookieStorage, createStorage } from 'wagmi'
+import { cookieStorage, createStorage, createConfig, http, type Config } from 'wagmi'
+import { injected } from 'wagmi/connectors'
 import { WagmiAdapter } from '@reown/appkit-adapter-wagmi'
 import { sepolia } from '@reown/appkit/networks'
 
@@ -16,3 +17,13 @@ export const wagmiAdapter = projectId
       storage: createStorage({ storage: cookieStorage }),
     })
   : null
+
+export const walletConfig: Config = wagmiAdapter
+  ? wagmiAdapter.wagmiConfig as Config
+  : createConfig({
+      chains: networks,
+      connectors: [injected()],
+      transports: { [sepolia.id]: http() },
+      storage: createStorage({ storage: cookieStorage }),
+      ssr: true,
+    })
